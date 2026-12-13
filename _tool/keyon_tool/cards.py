@@ -299,7 +299,7 @@ def table(c, page, total):
             cy = y + ch / 2
             rrect(img, (x + 28, cy - 46, x + 120, cy + 46), 46, NAVY2 if cta else (232, 238, 252))
             if cta:
-                icon(img, 'message-circle', x + 74, cy, 50, '#FFCC29')
+                paste_emoji(img, 'message-circle', x + 74, cy, 54)
             else:
                 d.text((x + 74, cy), str(k + 1), font=F('xb', 44), fill=NAVY2, anchor='mm')
             d.text((x + 145, cy - 28), a, font=fitw('xb', 46, a, 290), fill=NAVY2, anchor='lm')
@@ -335,13 +335,15 @@ def point(c, page, total):
     d.text((70, 150 + int(f.size * 1.18)), c['t2'], font=f, fill=YEL)
     ytop = 150 + int(f.size * 2.45)
     rrect(img, (70, ytop, 1010, 925), 30, YEL if kakao else WHITE)
-    circ = NAVY2 if kakao else (RED if red else YEL)
-    cy = ytop + 125
-    rrect(img, (540 - 82, cy - 82, 540 + 82, cy + 82), 82, circ)
-    icon(img, c.get('icon', 'lightbulb'), 540, cy, 92, '#FFCC29' if kakao else ('#FFFFFF' if red else '#0E2252'))
+    cy = ytop + 118
+    soft = (255, 241, 196) if kakao else ((253, 228, 228) if red else (236, 241, 252))
+    if kakao:
+        soft = (255, 255, 255)
+    rrect(img, (540 - 92, cy - 92, 540 + 92, cy + 92), 92, soft)
+    paste_emoji(img, 'message-circle' if kakao else c.get('icon', 'lightbulb'), 540, cy, 118)
     bl = c['bullets']
     n = len(bl)
-    area0, area1 = cy + 115, 900
+    area0, area1 = cy + 108, 912
     step = (area1 - area0) / n
     for i, b in enumerate(bl):
         emph = isinstance(b, (list, tuple))
@@ -349,10 +351,10 @@ def point(c, page, total):
         yy = area0 + step * (i + 0.5)
         if kakao and 'pf.kakao' in t:
             t = '카톡 상담 ' + t
-            d.text((540, yy), t, font=fitw('b', 40, t, 860), fill=BLUE, anchor='mm')
+            d.text((540, yy), t, font=fitw('b', 44, t, 880), fill=BLUE, anchor='mm')
             continue
-        size = 60 if n <= 2 else 50
-        d.text((540, yy), t, font=fitw('xb', size, t, 860), fill=RED if emph else NAVY2, anchor='mm')
+        size = 74 if n <= 2 else 62
+        d.text((540, yy), t, font=fitw('xb', size, t, 880), fill=RED if emph else NAVY2, anchor='mm')
     band(img, dark=True)
     return img
 
@@ -375,6 +377,43 @@ def vs(c, page, total):
         d.text((x0 + 230, 843), l2, font=fitw('xb', 48, l2, 410), fill=col, anchor='mm')
     band(img, dark=True)
     return img
+
+
+# ---------- 컬러 그림(이모지) 아이콘 (12/14 대표님: 더 직관적인 것으로) ----------
+# 글 파일의 icon 이름(lucide)을 이모지로 바꿔 그린다. 글 파일에 이모지를 바로 적어도 된다(예: P('1번', '🏦', ...)).
+EMOJI = {
+    'piggy-bank': '🏦', 'hand-coins': '💸', 'wallet': '💰', 'receipt': '🧾', 'calculator': '🧮', 'landmark': '🏛',
+    'gauge': '📉', 'route': '🛣', 'car': '🚗', 'car-front': '🚘', 'truck': '🚚', 'fuel': '⛽', 'battery': '🔋', 'zap': '⚡',
+    'shield': '🛡', 'shield-check': '🛡', 'circle-alert': '⚠', 'triangle-alert': '⚠', 'file-warning': '⚠',
+    'phone': '📞', 'bell': '🔔', 'message-circle': '💬', 'calendar': '🗓', 'calendar-clock': '🗓', 'clock': '⏰',
+    'file-check': '📋', 'clipboard-list': '📋', 'file-text': '📄', 'users': '🧑‍🤝‍🧑', 'user-check': '🙋',
+    'sparkles': '✨', 'snowflake': '❄', 'sun': '☀', 'thermometer': '🌡', 'droplet': '💧', 'search': '🔍',
+    'refresh-cw': '🔄', 'eye': '👀', 'wrench': '🔧', 'settings': '⚙', 'scale': '⚖', 'navigation': '🧭', 'map': '🗺',
+    'key': '🔑', 'monitor': '🖥', 'lightbulb': '💡',
+}
+_EF = None
+_ECMAP = None
+
+
+def emoji_img(name, size):
+    global _EF, _ECMAP
+    ch = EMOJI.get(name, name if name and not name.isascii() else '💡')
+    if _EF is None:
+        _EF = ImageFont.truetype(os.path.join(FD, 'NotoColorEmoji.ttf'), 109)
+        _ECMAP = set(TTFont(os.path.join(FD, 'NotoColorEmoji.ttf')).getBestCmap().keys())
+    if not all(ord(c) in _ECMAP for c in ch.replace('\ufe0f', '')):
+        ch = '💡'
+    t = Image.new('RGBA', (160, 160), (0, 0, 0, 0))
+    ImageDraw.Draw(t).text((80, 80), ch.replace('\ufe0f', ''), font=_EF, embedded_color=True, anchor='mm')
+    bb = t.getbbox() or (0, 0, 160, 160)
+    t = t.crop(bb)
+    k = size / max(t.size)
+    return t.resize((max(1, int(t.size[0] * k)), max(1, int(t.size[1] * k))), Image.LANCZOS)
+
+
+def paste_emoji(img, name, cx, cy, size):
+    e = emoji_img(name, size)
+    img.paste(e, (int(cx - e.size[0] / 2), int(cy - e.size[1] / 2)), e)
 
 
 def render(cards, outdir):
