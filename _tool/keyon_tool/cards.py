@@ -1,5 +1,7 @@
 # KeyOn의 김과장 카드뉴스 그리기 (그램 임시 도구, 2026-12-12)
-# 카드 종류: cover / table / point   (1080x1080 JPG)
+# 카드 종류: cover / table / point / vs   (1080x1080 JPG)
+# 2026-12-14 새 모양: 표지=화이트 정보형(A), 표·본문=남색 비교 그림형(C), 아래 띠=현대캐피탈 + 상담 010-7936-5223
+# 옛 모양(남색+Black Han Sans)은 cards_v1_20261214.py
 import os, io, math, random
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 import cairocffi as cairo
@@ -172,88 +174,208 @@ def fit(font_name, size, text, maxw, minsize=60):
         size -= 4
     return F(font_name, size)
 
-# ---------- 카드 ----------
-def cover(c):
-    img = background('cover')
+# ---------- 새 모양 (2026-12-14 대표님 선택) ----------
+PHONE = '010-7936-5223'
+INK = (30, 36, 48)
+GRAY = (98, 108, 126)
+BLUE = (37, 99, 235)
+GREEN = (22, 150, 90)
+YLT = (255, 232, 140)
+BG_A = (247, 248, 251)
+NAVY2 = (14, 34, 82)
+WHITE = (255, 255, 255)
+
+
+def fitw(name, size, text, maxw, minsize=24):
+    while size > minsize and F(name, size).getlength(text) > maxw:
+        size -= 2
+    return F(name, size)
+
+
+def top2(img, tag, page=None, total=None, dark=False, red=False):
     d = ImageDraw.Draw(img)
-    badge(img, 70, 80, c['badge'])
-    d.text((70 + 44 + F('xb', 32).getlength(c['badge']) + 18, 110), 'KeyOn의 김과장', font=F('b', 30), fill=(225, 233, 255), anchor='lm')
-    f1 = fit('title', 150, c['t1'], 940)
-    f2 = fit('title', 150, c['t2'], 940)
-    title_line(img, (70, 190), c['t1'], f1, 'white')
-    title_line(img, (70, 350), c['t2'], f2, 'yellow')
-    if c.get('sub'):
-        d.text((76, 585), c['sub'], font=fit('b', 42, c['sub'], 900, 30), fill=(255, 255, 255), anchor='lm')
-    circle(img, 115, 952, 38, YEL, shadow=False)
-    icon(img, 'phone', 115, 952, 40)
-    d.text((172, 916), '상담전화', font=F('sb', 24), fill=(235, 240, 255), anchor='lm')
-    title_line(img, (170, 925), '1533-8419', F('title', 82), 'yellow')
+    f = F('xb', 30)
+    tw = f.getlength(tag)
+    fill = RED if red else (YEL if dark else NAVY2)
+    rrect(img, (70, 64, 70 + tw + 44, 118), 27, fill)
+    d.text((92, 91), tag, font=f, fill=WHITE if (red or not dark) else NAVY2, anchor='lm')
+    sub = (220, 228, 245) if dark else GRAY
+    d.text((70 + tw + 62, 91), '현대캐피탈 전담법인 KeyOn', font=F('b', 30), fill=sub, anchor='lm')
+    if page:
+        d.text((1010, 91), f'{page}/{total}', font=F('b', 30), fill=sub, anchor='rm')
+
+
+def band(img, dark=False):
+    # 모든 카드 아래 현대캐피탈 띠 (밝은 카드=남색 띠, 남색 카드=흰 띠)
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 958, W, H), fill=WHITE if dark else NAVY2)
+    d.rectangle((0, 958, W, 966), fill=YEL)
+    rrect(img, (62, 984, 140, 1062), 39, YEL)
+    icon(img, 'shield-check', 101, 1023, 46, '#0E2252')
+    d.text((162, 1004), '현대캐피탈', font=F('xb', 48), fill=BLUE if dark else YEL, anchor='lm')
+    d.text((162, 1048), '차량 리스렌트 전담법인 · KeyOn의 김과장', font=F('sb', 27),
+           fill=(60, 70, 95) if dark else (215, 225, 245), anchor='lm')
+    d.text((1012, 994), '상담전화', font=F('sb', 26), fill=(90, 100, 120) if dark else (190, 204, 236), anchor='rm')
+    d.text((1012, 1040), PHONE, font=F('xb', 48), fill=NAVY2 if dark else YEL, anchor='rm')
+
+
+def hl(d, x, y, text, font, fill, mark=YLT):
+    w = font.getlength(text)
+    a, desc = font.getmetrics()
+    d.rectangle((x - 6, y + a * 0.55, x + w + 6, y + a + desc * 0.2), fill=mark)
+    d.text((x, y), text, font=font, fill=fill)
+
+
+def _same_fit(name, size, texts, maxw, minsize=56):
+    while size > minsize and max(F(name, size).getlength(t) for t in texts) > maxw:
+        size -= 2
+    return F(name, size)
+
+
+def cover(c):
+    img = Image.new('RGB', (W, H), BG_A)
+    d = ImageDraw.Draw(img)
+    top2(img, c['badge'])
+    sub = c.get('sub') or ''
+    parts = [p.strip() for p in sub.split('·')] if '·' in sub else []
+    chips = 2 <= len(parts) <= 6 and all(len(p) <= 6 for p in parts) and ',' not in sub
+    f = _same_fit('xb', 124, [c['t1'], c['t2']], 940, 72)
+    lh = int(f.size * 1.25)
+    y = 230
+    d.text((70, y), c['t1'], font=f, fill=NAVY2)
+    hl(d, 70, y + lh, c['t2'], f, NAVY2)
+    if chips:
+        x, y = 70, 700
+        for p in parts:
+            fc = F('b', 40)
+            tw = fc.getlength(p)
+            if x + tw + 56 > 1010:
+                x, y = 70, y + 90
+            rrect(img, (x, y, x + tw + 56, y + 72), 36, WHITE, shadow=True)
+            d.text((x + 28, y + 36), p, font=fc, fill=INK, anchor='lm')
+            x += tw + 70
+    elif sub:
+        rrect(img, (70, 770, 1010, 900), 24, NAVY2)
+        d.text((110, 835), '한 줄 요약', font=F('xb', 34), fill=YEL, anchor='lm')
+        d.text((330, 835), sub, font=fitw('xb', 42, sub, 650), fill=WHITE, anchor='lm')
+    band(img)
     return img
+
+
+def _title_dark(img, t1, t2, y=160, size=88):
+    # 남색 카드 제목: t1 흰색 + t2 노랑, 한 줄에 안 들어가면 두 줄
+    d = ImageDraw.Draw(img)
+    one = t1 + ' ' + t2
+    f = fitw('xb', size, one, 940, 70)
+    if f.getlength(one) <= 940:
+        d.text((70, y), t1, font=f, fill=WHITE)
+        d.text((70 + f.getlength(t1 + ' '), y), t2, font=f, fill=YEL)
+        return y + int(f.size * 1.35)
+    f = _same_fit('xb', size, [t1, t2], 940, 56)
+    d.text((70, y), t1, font=f, fill=WHITE)
+    d.text((70, y + int(f.size * 1.2)), t2, font=f, fill=YEL)
+    return y + int(f.size * 2.5)
+
 
 def table(c, page, total):
-    img = background('inner')
+    img = Image.new('RGB', (W, H), NAVY2)
     d = ImageDraw.Draw(img)
-    header(img, c.get('badge', '오늘 볼 것'), page, total)
-    f = fit('title', 96, max(c['t1'], c['t2'], key=len), 940, 60)
-    title_line(img, (70, 128), c['t1'], f, 'white')
-    title_line(img, (70, 228), c['t2'], f, 'yellow')
+    top2(img, c.get('badge', '한눈에'), page, total, dark=True)
+    y0 = max(_title_dark(img, c['t1'], c['t2'], 160, 86), 290)
     rows = c['rows']
-    x0, x1, xm = 60, 1020, 720
-    y0 = 352
-    hh = 80
-    rh = min(80, int((470) / max(1, len(rows))))
-    yb = y0 + hh + rh * len(rows)
-    # 전체 틀
-    rrect(img, (x0, y0, x1, yb), 22, (255, 255, 255), shadow=True)
-    # 머리
-    hdr = Image.new('RGB', (x1 - x0, yb - y0), (255, 255, 255))
-    hd = ImageDraw.Draw(hdr)
-    hd.rectangle((0, 0, xm - x0, hh), fill=(30, 79, 184))
-    hd.rectangle((xm - x0, 0, x1 - x0, hh), fill=YEL)
-    hd.rectangle((xm - x0, hh, x1 - x0, yb - y0), fill=(255, 246, 214))
-    for i in range(1, len(rows)):
-        hd.line((0, hh + rh * i, x1 - x0, hh + rh * i), fill=(232, 236, 244), width=2)
-    m = Image.new('L', (x1 - x0, yb - y0), 0)
-    s = 3
-    mm = Image.new('L', ((x1 - x0) * s, (yb - y0) * s), 0)
-    ImageDraw.Draw(mm).rounded_rectangle((0, 0, (x1 - x0) * s - 1, (yb - y0) * s - 1), 22 * s, fill=255)
-    m = mm.resize((x1 - x0, yb - y0), Image.LANCZOS)
-    img.paste(hdr, (x0, y0), m)
-    fh = F('title', 36)
-    d.text(((x0 + xm) / 2, y0 + hh / 2), c['head'][0], font=fh, fill=(255, 255, 255), anchor='mm')
-    d.text(((xm + x1) / 2, y0 + hh / 2), c['head'][1], font=fh, fill=NAVY, anchor='mm')
-    for i, (a, b) in enumerate(rows):
-        cy = y0 + hh + rh * i + rh / 2
-        d.text((x0 + 36, cy), a, font=fit('b', 38, a, xm - x0 - 60, 26), fill=(27, 36, 51), anchor='lm')
-        d.text(((xm + x1) / 2, cy), b, font=fit('b', 38, b, x1 - xm - 30, 24), fill=(27, 36, 51), anchor='mm')
-    footer(img, c.get('note'))
+    ybot = 905 if c.get('note') else 935
+    grid = max(len(b) for a, b in rows) <= 9 and max(len(a) for a, b in rows) <= 7
+    if grid:
+        cells = [(a, b, False) for a, b in rows]
+        if len(cells) % 2:
+            cells.append(('궁금하면', '카톡으로 질문', True))
+        r = (len(cells) + 1) // 2
+        gap = 16
+        ch = min(196, (ybot - y0 - gap * (r - 1)) / r)
+        for k, (a, b, cta) in enumerate(cells):
+            x = 70 + (k % 2) * 480
+            y = y0 + (k // 2) * (ch + gap)
+            rrect(img, (x, y, x + 460, y + ch), 26, YEL if cta else WHITE)
+            cy = y + ch / 2
+            rrect(img, (x + 28, cy - 46, x + 120, cy + 46), 46, NAVY2 if cta else (232, 238, 252))
+            if cta:
+                icon(img, 'message-circle', x + 74, cy, 50, '#FFCC29')
+            else:
+                d.text((x + 74, cy), str(k + 1), font=F('xb', 44), fill=NAVY2, anchor='mm')
+            d.text((x + 145, cy - 28), a, font=fitw('xb', 46, a, 290), fill=NAVY2, anchor='lm')
+            d.text((x + 145, cy + 32), b, font=fitw('sb', 34, b, 290), fill=INK if cta else GRAY, anchor='lm')
+    else:
+        n = len(rows)
+        gap = 14
+        rh = min(124, (ybot - y0 - gap * (n - 1)) / n)
+        for k, (a, b) in enumerate(rows):
+            y = y0 + k * (rh + gap)
+            cy = y + rh / 2
+            rrect(img, (70, y, 1010, y + rh), 24, WHITE)
+            rrect(img, (96, cy - 32, 160, cy + 32), 32, (232, 238, 252))
+            d.text((128, cy), str(k + 1), font=F('xb', 36), fill=NAVY2, anchor='mm')
+            fa = fitw('xb', 44, a, 300)
+            d.text((186, cy), a, font=fa, fill=NAVY2, anchor='lm')
+            xb = max(186 + fa.getlength(a) + 36, 470)
+            d.text((xb, cy), b, font=fitw('sb', 40, b, 985 - xb), fill=INK, anchor='lm')
+    if c.get('note'):
+        d.text((70, 933), c['note'], font=fitw('sb', 26, c['note'], 940, 20), fill=(185, 200, 235), anchor='lm')
+    band(img, dark=True)
     return img
 
+
 def point(c, page, total):
-    img = background('inner')
+    img = Image.new('RGB', (W, H), NAVY2)
     d = ImageDraw.Draw(img)
     red = c.get('red', False)
-    header(img, c['badge'], page, total, red)
-    circle(img, 136, 236, 66, RED if red else YEL)
-    icon(img, c.get('icon', 'lightbulb'), 136, 236, 64, '#FFFFFF' if red else '#0A1E4A')
-    f = fit('title', 112, max(c['t1'], c['t2'], key=len), 940, 64)
-    title_line(img, (66, 330), c['t1'], f, 'white')
-    title_line(img, (66, 438), c['t2'], f, 'yellow')
+    kakao = c.get('badge') == '카톡 견적'
+    top2(img, c['badge'], page, total, dark=True, red=red)
+    f = _same_fit('xb', 96, [c['t1'], c['t2']], 940, 60)
+    d.text((70, 150), c['t1'], font=f, fill=WHITE)
+    d.text((70, 150 + int(f.size * 1.18)), c['t2'], font=f, fill=YEL)
+    ytop = 150 + int(f.size * 2.45)
+    rrect(img, (70, ytop, 1010, 925), 30, YEL if kakao else WHITE)
+    circ = NAVY2 if kakao else (RED if red else YEL)
+    cy = ytop + 125
+    rrect(img, (540 - 82, cy - 82, 540 + 82, cy + 82), 82, circ)
+    icon(img, c.get('icon', 'lightbulb'), 540, cy, 92, '#FFCC29' if kakao else ('#FFFFFF' if red else '#0E2252'))
     bl = c['bullets']
     n = len(bl)
-    bh = 70 + 68 * n
-    yb = 970
-    rrect(img, (60, yb - bh, 1020, yb), 24, (255, 255, 255), shadow=True)
-    fb = F('xb', 44)
+    area0, area1 = cy + 115, 900
+    step = (area1 - area0) / n
     for i, b in enumerate(bl):
         emph = isinstance(b, (list, tuple))
         t = b[1] if emph else b
-        cy = yb - bh + 35 + 34 + 68 * i
-        col = RED if emph else (255, 196, 30)
-        d.ellipse((92, cy - 7, 106, cy + 7), fill=col)
-        d.text((124, cy), t, font=fit('xb', 44, t, 860, 28), fill=RED if emph else NAVY, anchor='lm')
-    footer(img)
+        yy = area0 + step * (i + 0.5)
+        if kakao and 'pf.kakao' in t:
+            t = '카톡 상담 ' + t
+            d.text((540, yy), t, font=fitw('b', 40, t, 860), fill=BLUE, anchor='mm')
+            continue
+        size = 60 if n <= 2 else 50
+        d.text((540, yy), t, font=fitw('xb', size, t, 860), fill=RED if emph else NAVY2, anchor='mm')
+    band(img, dark=True)
     return img
+
+
+def vs(c, page, total):
+    # 비교 카드: c['title'], c['left'] / c['right'] = (이름, 설명, ok(True/False), 아래1, 아래2)
+    img = Image.new('RGB', (W, H), NAVY2)
+    d = ImageDraw.Draw(img)
+    top2(img, c.get('badge', '비교'), page, total, dark=True)
+    d.text((70, 170), c['title'], font=fitw('xb', 96, c['title'], 940, 60), fill=WHITE)
+    for i, (name, sub, ok, l1, l2) in enumerate([c['left'], c['right']]):
+        x0 = 70 + i * 480
+        rrect(img, (x0, 330, x0 + 460, 915), 30, WHITE)
+        d.text((x0 + 230, 410), name, font=fitw('xb', 70, name, 400), fill=NAVY2, anchor='mm')
+        d.text((x0 + 230, 480), sub, font=fitw('sb', 36, sub, 400), fill=GRAY, anchor='mm')
+        col = GREEN if ok else RED
+        rrect(img, (x0 + 150, 535, x0 + 310, 695), 80, col)
+        icon(img, 'check' if ok else 'x', x0 + 230, 615, 100, '#FFFFFF')
+        d.text((x0 + 230, 775), l1, font=fitw('b', 42, l1, 400), fill=INK, anchor='mm')
+        d.text((x0 + 230, 843), l2, font=fitw('xb', 48, l2, 410), fill=col, anchor='mm')
+    band(img, dark=True)
+    return img
+
 
 def render(cards, outdir):
     os.makedirs(outdir, exist_ok=True)
@@ -261,11 +383,13 @@ def render(cards, outdir):
     paths = []
     for i, c in enumerate(cards, 1):
         t = c.get('type', 'point')
-        im = cover(c) if t == 'cover' else table(c, i, n) if t == 'table' else point(c, i, n)
+        im = (cover(c) if t == 'cover' else table(c, i, n) if t == 'table'
+              else vs(c, i, n) if t == 'vs' else point(c, i, n))
         p = os.path.join(outdir, f'{i:02d}.jpg')
         im.save(p, quality=90)
         paths.append(p)
     return paths
+
 
 def sheet(paths, out, cols=4, s=360):
     ims = [Image.open(p).resize((s, s)) for p in paths]

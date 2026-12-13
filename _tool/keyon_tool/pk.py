@@ -8,3 +8,4 @@ def R(text): return '!' , text   # 빨간 강조 줄
 HI = '안녕하세요, KeyOn의 김과장입니다.'
 END = '\n👉 카카오톡 견적: ' + KAKAO
 MID = '\n카카오톡 견적: ' + KAKAO
+def V(badge, title, left, right): return dict(type='vs', badge=badge, title=title, left=left, right=right)   # left/right = (이름, 설명, True/False, 아래1, 아래2)
