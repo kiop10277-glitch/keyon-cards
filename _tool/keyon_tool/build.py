@@ -9,7 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out')
 REPO_RAW = 'https://raw.githubusercontent.com/kiop10277-glitch/keyon-cards/main'
 REPO_IO = 'https://kiop10277-glitch.github.io/keyon-cards'
-KAKAO = 'https://pf.kakao.com/_LKMFX/chat'
+KAKAO = 'https://kion-rent.netlify.app'   # 12/18 카톡 → 랜딩
 TIMES = ['08:00', '12:00', '16:00', '20:00']
 BASE_TAGS = '#자동차리스 #장기렌트 #실시간견적 #빠른출고 #KeyOn #KeyOn의김과장'
 CATS = [l.strip() for l in open(os.path.join(HERE, '카테고리.txt'), encoding='utf-8') if '>' in l]
@@ -34,7 +34,7 @@ def check(m):
         cnt = body.count(k)
         if cnt < 3: errs.append(f"{i+1}번 키워드 {cnt}번")
     th = m.SNS['threads']
-    if len(th) != 3: errs.append('스레드 3개 아님')
+    if len(th) != 2: errs.append('스레드 2개 아님 (12/18 대표님: 하루 2개, 08:30·20:30)')
     for j, t in enumerate(th):
         L = len(t['text'])
         if L > 500: errs.append(f'스레드{j+1} {L}자')
@@ -42,6 +42,9 @@ def check(m):
         if j > 0 and not (180 <= L <= 420): errs.append(f'스레드{j+1} {L}자')
         if t['text'].count('#') != 1: errs.append(f'스레드{j+1} 태그 {t["text"].count("#")}개')
         if 'http' in t['text'] or 'pf.kakao' in t['text']: errs.append(f'스레드{j+1} 본문에 링크')
+    import json as _j
+    _all = _j.dumps(m.SNS, ensure_ascii=False)
+    if '카톡' in _all or 'kakao' in _all or '카카오톡' in _all: errs.append('메타 글에 카톡 (12/18부터 카톡 빼고 랜딩만)')
     return errs
 
 def para_html(head, body):

@@ -288,7 +288,7 @@ def table(c, page, total):
     if grid:
         cells = [(a, b, False) for a, b in rows]
         if len(cells) % 2:
-            cells.append(('궁금하면', '카톡으로 질문', True))
+            cells.append(('궁금하면', '1분 견적 확인', True))
         r = (len(cells) + 1) // 2
         gap = 16
         ch = min(196, (ybot - y0 - gap * (r - 1)) / r)
@@ -328,7 +328,7 @@ def point(c, page, total):
     img = Image.new('RGB', (W, H), NAVY2)
     d = ImageDraw.Draw(img)
     red = c.get('red', False)
-    kakao = c.get('badge') == '카톡 견적'
+    kakao = c.get('badge') in ('카톡 견적', '1분 견적')
     top2(img, c['badge'], page, total, dark=True, red=red)
     f = _same_fit('xb', 96, [c['t1'], c['t2']], 940, 60)
     d.text((70, 150), c['t1'], font=f, fill=WHITE)
@@ -349,8 +349,8 @@ def point(c, page, total):
         emph = isinstance(b, (list, tuple))
         t = b[1] if emph else b
         yy = area0 + step * (i + 0.5)
-        if kakao and 'pf.kakao' in t:
-            t = '카톡 상담 ' + t
+        if kakao and ('pf.kakao' in t or 'kion-rent' in t):
+            t = '1분 견적 ' + t
             d.text((540, yy), t, font=fitw('b', 44, t, 880), fill=BLUE, anchor='mm')
             continue
         size = 74 if n <= 2 else 62

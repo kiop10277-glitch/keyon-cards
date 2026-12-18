@@ -109,8 +109,8 @@ def follow(c, page, total):
     d.text((540, 650), '팔로우하고 먼저 받아 보세요', font=F('xb', 46), fill=YEL, anchor='mm')
     rrect(img, (150, 730, 930, 900), 30, WHITE)
     paste_emoji(img, '💬', 230, 815, 70)
-    d.text((290, 785), c.get('k1', '내 조건으로 궁금하면'), font=fitw('b', 40, c.get('k1', '내 조건으로 궁금하면'), 610), fill=GRAY, anchor='lm')
-    d.text((290, 845), c.get('k2', '프로필 링크에서 카톡 상담'), font=fitw('xb', 46, c.get('k2', '프로필 링크에서 카톡 상담'), 610), fill=NAVY2, anchor='lm')
+    d.text((290, 785), c.get('k1', '1분 견적 확인'), font=fitw('b', 40, c.get('k1', '1분 견적 확인'), 610), fill=GRAY, anchor='lm')
+    d.text((290, 845), c.get('k2', 'kion-rent.netlify.app'), font=fitw('xb', 46, c.get('k2', 'kion-rent.netlify.app'), 610), fill=NAVY2, anchor='lm')
     band(img)
     return img
 
