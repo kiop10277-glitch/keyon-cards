@@ -8,7 +8,13 @@ from build import para_html, img_html, e, CATS, REPO_RAW, REPO_IO, BASE_TAGS, KA
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
-WEEK = os.path.join(REPO, 'week-1214-1220', 'index.html')
+def week_path(D):
+    # 그 날짜가 들어 있는 주(월~일)의 도우미 (12/19: 주마다 바꾸지 않게)
+    import datetime as dt
+    d = dt.date.fromisoformat(D); a = d - dt.timedelta(days=d.weekday()); z = a + dt.timedelta(days=6)
+    p = os.path.join(REPO, f'week-{a:%m%d}-{z:%m%d}', 'index.html')
+    if not os.path.exists(p) and a.isoformat() == '2026-12-14': p = os.path.join(REPO, 'week-1214-1220', 'index.html')
+    return p
 LANDING = 'https://kion-rent.netlify.app'
 LAND_DIV = f'<div style="text-align:center;"><a href="{LANDING}"><span style="font-size:28px;">🚗 <b>1분 견적 확인하기</b></span></a></div>'
 PHONE_DIV_END = '📞 상담전화 <b>1533-8419</b></span></a></div>'
@@ -141,6 +147,7 @@ if __name__ == '__main__':
         for a in args[1:]:
             print(a, check(load(a)) or '이상 없음')
         sys.exit()
+    WEEK = week_path(load(args[0]).DATE)
     page = open(WEEK, encoding='utf-8').read()
     for a in args:
         page, D, errs, out = build(a, page)

@@ -42,6 +42,12 @@ def check(m):
         if j > 0 and not (180 <= L <= 420): errs.append(f'스레드{j+1} {L}자')
         if t['text'].count('#') != 1: errs.append(f'스레드{j+1} 태그 {t["text"].count("#")}개')
         if 'http' in t['text'] or 'pf.kakao' in t['text']: errs.append(f'스레드{j+1} 본문에 링크')
+        if 'http' in t.get('reply', '') or 'netlify' in t.get('reply', ''): errs.append(f'스레드{j+1} 답글에 링크(올릴 때 랜딩 줄을 붙임)')
+        if j == 0:
+            pl = t.get('poll') or []
+            if not (3 <= len(pl) <= 4) or any(len(x) > 25 for x in pl): errs.append('스레드1 설문 항목 3~4개·25자 이하 아님')
+    fb = m.SNS['facebook']
+    if 'http' in fb or not fb.rstrip().endswith('상담전화 1533-8419'): errs.append('페북 글: 링크 없이 끝줄 "상담전화 1533-8419"')
     import json as _j
     _all = _j.dumps(m.SNS, ensure_ascii=False)
     if '카톡' in _all or 'kakao' in _all or '카카오톡' in _all: errs.append('메타 글에 카톡 (12/18부터 카톡 빼고 랜딩만)')
@@ -58,6 +64,7 @@ def img_html(url):
 CLOSING = ('<div style="text-align:center;"><span style="font-size:28px;">━━━━━━━━━━━━━━━━</span></div>\n'
            f'<div style="text-align:center;"><a href="{KAKAO}"><span style="font-size:28px;"><b>발품은 김과장이, 혜택은 고객님께</b></span></a></div>\n'
            f'<div style="text-align:center;"><a href="{KAKAO}"><span style="font-size:28px;">📞 상담전화 <b>1533-8419</b></span></a></div>\n'
+           f'<div style="text-align:center;"><a href="{KAKAO}"><span style="font-size:28px;">🚗 <b>1분 견적 확인하기</b></span></a></div>\n'
            '<div style="text-align:center;"><span style="font-size:28px;">━━━━━━━━━━━━━━━━</span></div>')
 
 def build_day(path):
@@ -85,7 +92,7 @@ def build_day(path):
     for f in sorted(os.listdir(src)):
         shutil.copy(os.path.join(src, f), os.path.join(od, f))
         photos.append(f'{REPO_IO}/{D}/{f}')
-    meta = dict(date=D, insta=m.SNS['insta'], facebook=m.SNS['facebook'], threads=m.SNS['threads'], photo_urls=photos)
+    meta = dict(date=D, insta=m.SNS.get('insta', ''), facebook=m.SNS['facebook'], threads=m.SNS['threads'], photo_urls=photos)
     json.dump(meta, open(os.path.join(od, '메타_올릴글.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     json.dump(dict(date=D, date_ko=m.DATE_KO, posts=blog), open(os.path.join(od, 'blog_data.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     cards.sheet(allpaths, os.path.join(od, f'{D}_한눈에.jpg'), cols=8, s=240)
@@ -114,7 +121,7 @@ def week(start, end):
     for d, bd, meta in days:
         k = d.strftime('%m%d'); dk = f'{d.month}월 {d.day}일({wd[d.weekday()]})'
         tabs = ''.join(f'<button class="tb" data-t="d{k}_post{p["n"]}"><b>{p["time"]}<i class="dn">✔</i></b><small>{e(p["cat"].split(" > ")[1])}</small></button>' for p in bd['posts'])
-        tabs += f'<button class="tb" data-t="d{k}_meta"><b>메타</b><small>인스타·페북·스레드</small></button>'
+        tabs += f'<button class="tb" data-t="d{k}_meta"><b>메타</b><small>페북·스레드</small></button>'
         secs = []
         for p in bd['posts']:
             i = p['n']; pid = f'd{k}_{i}'
@@ -136,13 +143,11 @@ def week(start, end):
   {''.join(f'<figure><img class="pv" src="{u}" crossorigin="anonymous" loading="lazy"><button onclick="cpimg(this)">사진 복사</button></figure>' for u in p["prev"])}
   </details>
 </section>''')
-        th = ''.join(f'<div class="lbl">스레드 {j+1} · {t["time"]}</div><div class="para"><div class="box" id="d{k}_th{j+1}">{e(t["text"]).replace(chr(10), "<br>")}</div><button onclick="cp(\'d{k}_th{j+1}\',this)">복사</button></div><div class="para"><div class="box">첫 답글: {e(t["reply"])}</div></div>' for j, t in enumerate(meta['threads']))
+        th = ''.join(f'<div class="lbl">스레드 {j+1} · {t["time"]}</div><div class="para"><div class="box" id="d{k}_th{j+1}">{e(t["text"]).replace(chr(10), "<br>")}</div><button onclick="cp(\'d{k}_th{j+1}\',this)">복사</button></div><div class="para"><div class="box">첫 답글: {e(t["reply"])}</div></div>' + (f'<div class="para"><div class="box">설문: {e(" / ".join(t["poll"]))}</div></div>' if t.get("poll") else '') for j, t in enumerate(meta['threads']))
         secs.append(f'''<section class="post tabp" id="d{k}_meta" hidden>
-  <div class="ph"><span class="tm">메타</span><h2>인스타 · 페이스북 · 스레드</h2></div>
-  <div class="meta">사진: 블로그 12:00 글 카드뉴스 · 그램과 연결된 프로젝트 대화가 정해진 시간(스레드 08:30·12:30·20:30, 인스타·페북 19:00)에 올립니다.</div>
-  <div class="lbl">인스타그램 (전문가 정리형)</div>
-  <div class="para"><div class="box" id="d{k}_ig">{e(meta["insta"]).replace(chr(10), "<br>")}</div><button onclick="cp('d{k}_ig',this)">복사</button></div>
-  <div class="lbl">페이스북 (카드뉴스 + 짧은 글)</div>
+  <div class="ph"><span class="tm">메타</span><h2>페이스북 · 스레드</h2></div>
+  <div class="meta">사진: 블로그 12:00 글 카드뉴스 · 그램과 연결된 프로젝트 대화가 정해진 시간(스레드 08:30·20:30, 페북 18:50)에 올립니다. 인스타는 사연툰만 올려서 여기엔 없어요(12/18 대표님). 스레드 첫 답글 맨 위에 1분 견적 링크 줄을 붙여 올려요.</div>
+  <div class="lbl">페이스북 (카드뉴스 + 짧은 글, 링크 없이)</div>
   <div class="para"><div class="box" id="d{k}_fb">{e(meta["facebook"]).replace(chr(10), "<br>")}</div><button onclick="cp('d{k}_fb',this)">복사</button></div>
   {th}
 </section>''')
