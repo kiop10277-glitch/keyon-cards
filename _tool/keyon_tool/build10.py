@@ -1,5 +1,5 @@
 # 블로그 10일치 한 번에 (2026-12-31 대표님: "10일씩 올리는걸로")
-# 묶음은 2027-01-01부터 10일씩 고정: 0101-0110, 0111-0120, 0121-0130 ... 예약 프로그램이 같은 계산으로 주소를 찾는다.
+# 묶음은 2027-01-01부터 10일씩 고정: 0101-0110, 0111-0120, 0121-0130 ... 그램 예약 프로그램(주 단위 주소)은 고치지 않아도 된다: 겹치는 주 주소에 같은 페이지를 넣는다.
 # 사용: python3 build10.py 2027-01-01   (시작일)  → 저장소 week-MMDD-MMDD/index.html
 #   글: posts10/dMMDD.py 의 POSTS = {1:08:00, 5:10:30, 2:12:00, 6:14:00, 3:16:00, 4:20:00} (pk.W 로 짧게 적음)
 import sys, os, re, json, datetime as dt
@@ -34,11 +34,15 @@ def main(start, keep=None):
     page = (f'<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)}</title><style>{CSS}</style></head><body>'
             f'<header><h1>{e(title)}</h1><p>날짜 → 시간 순서로 눌러 보세요.</p><nav class="days">{nav}</nav></header><main>{body}</main><script>{JS}</script></body></html>')
     w = os.path.join(REPO, f'week-{d0:%m%d}-{d1:%m%d}'); os.makedirs(w, exist_ok=True)
-    open(os.path.join(w, 'index.html'), 'w', encoding='utf-8').write(page); print(w, n)
+    # 그램 예약 프로그램은 '내일이 든 주(월~일)' 주소를 연다 → 이 10일과 겹치는 모든 주 주소에도 같은 페이지를 넣는다
+    ws = {w} | {os.path.join(REPO, f'week-{m:%m%d}-{m + dt.timedelta(6):%m%d}') for m in (d - dt.timedelta(d.weekday()) for d in days)}
+    for x in ws:
+        os.makedirs(x, exist_ok=True); open(os.path.join(x, 'index.html'), 'w', encoding='utf-8').write(page)
+    print(sorted(os.path.basename(x) for x in ws), n)
 if __name__ == '__main__':
     keep = None
     if sys.argv[1] == '2027-01-01':   # 1/1~1/3은 이미 만든 주간 도우미에서 그대로
-        h = open(os.path.join(REPO, 'week-1228-0103', 'index.html'), encoding='utf-8').read()
+        h = open(os.path.join(REPO, 'week-1228-0103', 'index_7day.html'), encoding='utf-8').read()
         seg = re.split(r'(?=<div class="daypanel" id="d\d{4}_day")', h.split('</main>')[0])
         keep = {}
         for s in seg:
