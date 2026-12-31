@@ -9,3 +9,14 @@ HI = '안녕하세요, KeyOn의 김과장입니다.'
 END = '\n👉 1분 견적 확인: ' + KAKAO
 MID = '\n1분 견적 확인: ' + KAKAO
 def V(badge, title, left, right): return dict(type='vs', badge=badge, title=title, left=left, right=right)   # left/right = (이름, 설명, True/False, 아래1, 아래2)
+# 2026-12-31: 글 1개를 짧게 적는 틀 (문단 8개 = 첫말·답·1~5번·맺음, 카드 8장)
+def W(cat, keyword, title, tags, cover, table, intro, answer, pts, close, vs=None):
+    cards = [C(*cover), T(table[0], table[1], table[2], table[3], note=table[4])]
+    paras = [('', HI + '\n' + intro), ('', '답부터 드리면 ' + answer)]
+    for i, (card, head, body) in enumerate(pts):
+        red = len(card) > 6
+        b1 = ('!', card[4]) if red else card[4]
+        cards.append(vs if (vs and i == 0) else P(card[0], card[1], card[2], card[3], b1, card[5], red=red))
+        paras.append((f'{i+1}. {head}', body + (MID if i == 0 else '')))
+    cards.append(K(*close[0])); paras.append((close[1], close[2] + END))
+    return dict(cat=cat, keyword=keyword, title=title, tags=tags, cards=cards, paras=paras)
